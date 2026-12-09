@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bamboo Silica | Interactive Jar Prototype</title>
+<link rel="icon" href="assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--clay:#C15334;--bone:#F2E8DC;--acid:#B6FF2E;--ink:#1A1A1A}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--clay);color:var(--bone);font-family:'Inter',system-ui,sans-serif;overflow:hidden}
+  .wrap{display:grid;grid-template-columns:1fr 1fr;height:100vh;max-width:1300px;margin:0 auto;padding:0 28px;align-items:center}
+  .copy .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;opacity:.85;margin-bottom:18px}
+  .copy h1{font-family:'Anton',Impact,sans-serif;font-weight:400;text-transform:uppercase;line-height:.88;font-size:clamp(60px,8vw,128px)}
+  .copy h1 span{color:var(--acid);display:block}
+  .copy p{max-width:430px;margin-top:22px;font-size:17px;line-height:1.6}
+  .stage{position:relative;height:100%;min-height:520px;cursor:grab;touch-action:none}
+  .stage:active{cursor:grabbing}
+  canvas{display:block;width:100%;height:100%}
+  .hint{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;background:rgba(26,26,26,.28);padding:9px 16px;border-radius:999px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+  .tag{position:fixed;top:16px;left:16px;font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;background:var(--ink);color:var(--acid);padding:6px 12px;border-radius:6px;z-index:5}
+  .fallback{display:none;position:absolute;inset:0;place-items:center}
+  .fallback img{max-width:90%;height:auto}
+  .no-webgl .fallback{display:grid}
+  @media (max-width:900px){
+    body{overflow:auto}
+    .wrap{grid-template-columns:1fr;height:auto;padding-top:70px}
+    .stage{height:70vh}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="tag">Prototype · interactive jar</div>
+<div class="wrap">
+  <div class="copy">
+    <p class="eyebrow">Bamboo Silica · Made in the Philippines</p>
+    <h1>From leaf<span>to silica</span></h1>
+    <p>Drag the jar to spin it. Drag up or down to tilt it and watch the powder move.</p>
+  </div>
+  <div class="stage" id="stage">
+    <div class="fallback"><img src="assets/bamboo-silica-jar.webp" alt="Bamboo Silica jar"></div>
+    <div class="hint" id="hint">Drag to spin · up/down to tilt</div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const stage = document.getElementById('stage');
+const hint = document.getElementById('hint');
+
+// ---------- renderer / scene ----------
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+} catch (e) { document.body.classList.add('no-webgl'); throw e; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#C15334');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+camera.position.set(0, 3.9, 6.6);
+camera.lookAt(0, 0.95, 0);
+
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(-3.5, 6, 4);
+scene.add(key);
+scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+
+// soft contact shadow (blurred radial texture on the floor)
+const shC = document.createElement('canvas'); shC.width = shC.height = 256;
+{ const g = shC.getContext('2d'); const gr = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(60,18,8,0.55)'); gr.addColorStop(0.55, 'rgba(60,18,8,0.28)'); gr.addColorStop(1, 'rgba(60,18,8,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shC), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.set(0.35, 0.002, -0.15);
+scene.add(shadow);
+
+// ---------- jar dimensions ----------
+const R_OUT = 1.0, BODY_H = 1.62, NECK_R = 0.86, Y0 = 0.07; // Y0 = inner floor
+const R_IN = 0.93;                                           // powder radius
+
+// tilt group (pivot at base) -> spin group (jar's own axis)
+const tiltG = new THREE.Group(); scene.add(tiltG);
+const spinG = new THREE.Group(); tiltG.add(spinG);
+
+// glass body (lathe)
+const prof = [
+  [0.0, 0.0], [0.86, 0.0], [0.96, 0.03], [1.0, 0.12], [1.0, BODY_H],
+  [0.97, BODY_H + 0.1], [0.9, BODY_H + 0.17], [NECK_R, BODY_H + 0.2], [NECK_R, BODY_H + 0.32]
+].map(([x, y]) => new THREE.Vector2(x, y));
+const glass = new THREE.Mesh(
+  new THREE.LatheGeometry(prof, 96),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, metalness: 0, roughness: 0.04, transmission: 1, thickness: 0.18,
+    ior: 1.5, attenuationColor: new THREE.Color('#d8f3ea'), attenuationDistance: 2.5,
+    clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, side: THREE.FrontSide
+  })
+);
+spinG.add(glass);
+
+// lid with ridges (canvas normal-ish bump)
+const ridgeCanvas = document.createElement('canvas'); ridgeCanvas.width = 512; ridgeCanvas.height = 8;
+{ const c = ridgeCanvas.getContext('2d'); for (let i = 0; i < 512; i += 4) { c.fillStyle = (i / 4) % 2 ? '#fff' : '#000'; c.fillRect(i, 0, 4, 8); } }
+const ridgeTex = new THREE.CanvasTexture(ridgeCanvas); ridgeTex.wrapS = THREE.RepeatWrapping; ridgeTex.repeat.set(3, 1);
+const lidMat = new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.42, metalness: 0.35, bumpMap: ridgeTex, bumpScale: 1.5 });
+const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.93, 0.93, 0.26, 96), lidMat);
+lid.position.y = BODY_H + 0.42;
+spinG.add(lid);
+const lidTop = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.93, 0.03, 96), new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.55, metalness: 0.3 }));
+lidTop.position.y = BODY_H + 0.565; spinG.add(lidTop);
+
+// label (canvas texture on a cylinder strip facing +Z)
+function makeLabelTexture() {
+  const W = 1400, H = 560, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const r = 46;
+  g.fillStyle = '#B6FF2E';
+  g.beginPath(); g.roundRect(0, 0, W, H, r); g.fill();
+  // subtle paper grain
+  const img = g.getImageData(0, 0, W, H);
+  for (let i = 0; i < img.data.length; i += 4) { const n = (Math.random() - 0.5) * 10; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+  g.fillStyle = '#141414'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '200px Anton, Impact, sans-serif'; g.fillText('BAMBOO SILICA', W / 2, H * 0.43);
+  g.font = '600 52px "JetBrains Mono", monospace';
+  g.letterSpacing = '14px';
+  g.fillText('FROM BAMBOO LEAVES', W / 2, H * 0.74);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const labelMat = new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0, transparent: true, alphaTest: 0.5 });
+const label = new THREE.Mesh(new THREE.CylinderGeometry(1.008, 1.008, 0.66, 96, 1, true, -0.95, 1.9), labelMat);
+label.position.y = 0.78;
+spinG.add(label);
+document.fonts.load('200px Anton').then(() => document.fonts.load('600 52px "JetBrains Mono"')).finally(() => { labelMat.map = makeLabelTexture(); labelMat.needsUpdate = true; });
+
+// ---------- powder simulation (heightfield in jar-local space) ----------
+const N = 24;                       // grid resolution (coarse = fast flow; mesh is smoothed)
+const dx = (2 * R_IN) / N;
+const H = new Float32Array(N * N), dH = new Float32Array(N * N), inside = new Uint8Array(N * N);
+const cx = i => -R_IN + (i + 0.5) * dx;
+for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  const x = cx(i), z = cx(j), r = Math.hypot(x, z);
+  inside[j * N + i] = r <= R_IN - dx * 0.35 ? 1 : 0;
+  // start: level fill with a soft mound
+  H[j * N + i] = inside[j * N + i] ? 0.72 + 0.22 * Math.max(0, 1 - (r / 0.75) ** 2) : 0;
+}
+const G = 9.8;
+let fluid = 0;                       // 0..1 temporary looseness after jolts
+const gLocal = new THREE.Vector3();
+const qInv = new THREE.Quaternion();
+
+function simulate(dt, omega) {
+  // gravity in jar-local frame
+  spinG.getWorldQuaternion(qInv).invert();
+  gLocal.set(0, -1, 0).applyQuaternion(qInv);
+  const gy = Math.max(0.25, -gLocal.y);                    // vertical component (jar never upside down)
+  const repose = THREE.MathUtils.degToRad(12 - 8 * fluid);  // free-flowing (exaggerated for visibility)
+  const thr = Math.tan(repose) * dx * gy;                  // max stable height step (in height units)
+  const w2 = Math.min(omega * omega, 16) / G * 0.6;     // capped centrifugal push
+  const U = (k, x, z) => -(gLocal.x * x + gLocal.z * z) + gy * H[k] - 0.5 * w2 * (x * x + z * z); // potential / G (lower = downhill)
+  const steps = 10;
+  for (let s = 0; s < steps; s++) {
+    dH.fill(0);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = j * N + i; if (!inside[k]) continue;
+      const x = cx(i), z = cx(j), uk = U(k, x, z);
+      // right and down neighbours (each pair once)
+      for (const [di, dj] of [[1, 0], [0, 1]]) {
+        const ii = i + di, jj = j + dj; if (ii >= N || jj >= N) continue;
+        const n = jj * N + ii; if (!inside[n]) continue;
+        const un = U(n, cx(ii), cx(jj));
+        const diff = (un - uk);                            // >0 : k is lower (downhill from n)
+        const ex = Math.abs(diff) - thr;
+        if (ex <= 0) continue;
+        const flow = Math.min(0.22 * ex / gy, diff > 0 ? H[n] : H[k]) * (0.85 + 0.15 * fluid);
+        if (diff > 0) { dH[n] -= flow; dH[k] += flow; } else { dH[k] -= flow; dH[n] += flow; }
+      }
+    }
+    for (let k = 0; k < N * N; k++) if (inside[k]) H[k] = Math.max(0, H[k] + dH[k]);
+  }
+}
+// smoothed copy of the heightfield used for drawing (hides the coarse grid)
+const HS = new Float32Array(N * N);
+function smoothH() {
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const k = j * N + i; if (!inside[k]) { HS[k] = 0; continue; }
+    let sum = 0, w = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue;
+      const n = jj * N + ii; if (!inside[n]) continue;
+      const wt = (di === 0 && dj === 0) ? 2 : 1; sum += H[n] * wt; w += wt;
+    }
+    HS[k] = sum / w;
+  }
+}
+function heightAt(x, z) {            // bilinear sample
+  const fi = (x + R_IN) / dx - 0.5, fj = (z + R_IN) / dx - 0.5;
+  let i0 = Math.floor(fi), j0 = Math.floor(fj);
+  const tx = fi - i0, tz = fj - j0;
+  let sum = 0, wsum = 0;
+  for (const [di, dj, w] of [[0, 0, (1 - tx) * (1 - tz)], [1, 0, tx * (1 - tz)], [0, 1, (1 - tx) * tz], [1, 1, tx * tz]]) {
+    const i = i0 + di, j = j0 + dj;
+    if (i < 0 || j < 0 || i >= N || j >= N) continue;
+    const k = j * N + i; if (!inside[k]) continue;
+    sum += HS[k] * w; wsum += w;
+  }
+  if (wsum > 0) return sum / wsum;
+  // outside grid mask: use nearest inside cell
+  let best = 0, bd = 1e9;
+  for (let j = Math.max(0, j0 - 2); j <= Math.min(N - 1, j0 + 2); j++) for (let i = Math.max(0, i0 - 2); i <= Math.min(N - 1, i0 + 2); i++) {
+    const k = j * N + i; if (!inside[k]) continue; const d = (i - fi) ** 2 + (j - fj) ** 2; if (d < bd) { bd = d; best = HS[k]; }
+  }
+  return best;
+}
+
+// powder mesh: polar grid top + side wall + bottom
+const RINGS = 26, SEGS = 96;
+const topCount = 1 + RINGS * SEGS, sideCount = SEGS * 2;
+const pos = new Float32Array((topCount + sideCount) * 3);
+const uv = new Float32Array((topCount + sideCount) * 2);
+const idx = [];
+const ringR = r => (r / RINGS) * (R_IN + 0.005);
+// top indices
+for (let s = 0; s < SEGS; s++) { const a = 1 + s, b = 1 + ((s + 1) % SEGS); idx.push(0, b, a); }
+for (let r = 1; r < RINGS; r++) for (let s = 0; s < SEGS; s++) {
+  const a = 1 + (r - 1) * SEGS + s, b = 1 + (r - 1) * SEGS + (s + 1) % SEGS, c = 1 + r * SEGS + s, d = 1 + r * SEGS + (s + 1) % SEGS;
+  idx.push(a, b, d, a, d, c);
+}
+// side: top edge = outer ring vertices, bottom ring at floor
+const outer0 = 1 + (RINGS - 1) * SEGS;
+for (let s = 0; s < SEGS; s++) {
+  const t = outer0 + s, t2 = outer0 + (s + 1) % SEGS, b = topCount + s, b2 = topCount + (s + 1) % SEGS;
+  idx.push(t, b, b2, t, b2, t2);
+}
+const powderGeo = new THREE.BufferGeometry();
+powderGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+powderGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+powderGeo.setIndex(idx);
+// grainy powder texture
+const grainC = document.createElement('canvas'); grainC.width = grainC.height = 256;
+{ const g = grainC.getContext('2d'); const im = g.createImageData(256, 256);
+  for (let i = 0; i < im.data.length; i += 4) { const v = 225 + Math.random() * 30; im.data[i] = v; im.data[i + 1] = v; im.data[i + 2] = v - 2; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); }
+const grainTex = new THREE.CanvasTexture(grainC); grainTex.wrapS = grainTex.wrapT = THREE.RepeatWrapping; grainTex.repeat.set(4, 4);
+const powder = new THREE.Mesh(powderGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: grainTex, bumpMap: grainTex, bumpScale: 0.6 }));
+spinG.add(powder);
+
+function updatePowderMesh() {
+  smoothH();
+  let p = 0, u = 0;
+  const hc = heightAt(0, 0);
+  pos[p++] = 0; pos[p++] = Y0 + hc; pos[p++] = 0; uv[u++] = 0.5; uv[u++] = 0.5;
+  for (let r = 1; r <= RINGS; r++) {
+    const rr = ringR(r);
+    for (let s = 0; s < SEGS; s++) {
+      const a = (s / SEGS) * Math.PI * 2, x = Math.sin(a) * rr, z = Math.cos(a) * rr;
+      const h = heightAt(Math.min(Math.max(x, -R_IN + 1e-3), R_IN - 1e-3), Math.min(Math.max(z, -R_IN + 1e-3), R_IN - 1e-3));
+      pos[p++] = x; pos[p++] = Y0 + h; pos[p++] = z; uv[u++] = 0.5 + x / 2; uv[u++] = 0.5 + z / 2;
+    }
+  }
+  for (let s = 0; s < SEGS; s++) {
+    const a = (s / SEGS) * Math.PI * 2, rr = ringR(RINGS);
+    pos[p++] = Math.sin(a) * rr; pos[p++] = Y0; pos[p++] = Math.cos(a) * rr; uv[u++] = s / SEGS; uv[u++] = 0;
+  }
+  powderGeo.attributes.position.needsUpdate = true;
+  powderGeo.attributes.uv.needsUpdate = true;
+  powderGeo.computeVertexNormals();
+}
+
+// ---------- dust particles (jar-local) ----------
+const DUST = 700;
+const dPos = new Float32Array(DUST * 3), dVel = new Float32Array(DUST * 3), dLife = new Float32Array(DUST);
+const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+const dotC = document.createElement('canvas'); dotC.width = dotC.height = 32;
+{ const g = dotC.getContext('2d'); const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
+const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 0.035, map: new THREE.CanvasTexture(dotC), transparent: true, depthWrite: false, opacity: 0.9 }));
+spinG.add(dust);
+for (let i = 0; i < DUST; i++) { dLife[i] = 0; dPos[i * 3 + 1] = -10; }
+let spawnAcc = 0;
+function updateDust(dt, energy) {
+  spawnAcc += energy * 900 * dt;
+  for (let i = 0; i < DUST && spawnAcc >= 1; i++) {
+    if (dLife[i] > 0) continue;
+    spawnAcc -= 1;
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * (R_IN - 0.05);
+    const x = Math.sin(a) * r, z = Math.cos(a) * r;
+    dPos[i * 3] = x; dPos[i * 3 + 1] = Y0 + heightAt(x, z) + 0.01; dPos[i * 3 + 2] = z;
+    dVel[i * 3] = (Math.random() - 0.5) * 0.6; dVel[i * 3 + 1] = 0.4 + Math.random() * 0.9 * energy; dVel[i * 3 + 2] = (Math.random() - 0.5) * 0.6;
+    dLife[i] = 1;
+  }
+  spawnAcc = Math.min(spawnAcc, 5);
+  for (let i = 0; i < DUST; i++) {
+    if (dLife[i] <= 0) continue;
+    const o = i * 3;
+    dVel[o] += gLocal.x * 2.2 * dt; dVel[o + 1] += gLocal.y * 2.2 * dt; dVel[o + 2] += gLocal.z * 2.2 * dt;
+    const drag = Math.exp(-2.5 * dt); dVel[o] *= drag; dVel[o + 1] *= drag; dVel[o + 2] *= drag;
+    dPos[o] += dVel[o] * dt; dPos[o + 1] += dVel[o + 1] * dt; dPos[o + 2] += dVel[o + 2] * dt;
+    const r = Math.hypot(dPos[o], dPos[o + 2]);
+    if (r > R_IN - 0.02) { const f = (R_IN - 0.02) / r; dPos[o] *= f; dPos[o + 2] *= f; dVel[o] *= -0.3; dVel[o + 2] *= -0.3; }
+    if (dPos[o + 1] > BODY_H + 0.15) { dPos[o + 1] = BODY_H + 0.15; dVel[o + 1] *= -0.2; }
+    dLife[i] -= dt * 0.55;
+    if (dPos[o + 1] < Y0 + heightAt(dPos[o], dPos[o + 2]) || dLife[i] <= 0) { dLife[i] = 0; dPos[o + 1] = -10; }
+  }
+  dustGeo.attributes.position.needsUpdate = true;
+}
+
+// ---------- interaction ----------
+let spin = 0, spinVel = 0.35;        // rad, rad/s (gentle idle spin)
+let tilt = 0, tiltTarget = 0, tiltVel = 0;
+let dragging = false, lastX = 0, lastY = 0, lastT = 0, idleSpin = true;
+const MAX_TILT = THREE.MathUtils.degToRad(35);
+stage.addEventListener('pointerdown', e => {
+  dragging = true; idleSpin = false; lastX = e.clientX; lastY = e.clientY; lastT = performance.now();
+  stage.setPointerCapture(e.pointerId); hint.style.opacity = 0;
+});
+stage.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const now = performance.now(), dt = Math.max(1, now - lastT) / 1000;
+  const mx = e.clientX - lastX, my = e.clientY - lastY;
+  const k = 0.012;
+  spin += mx * k;
+  spinVel = THREE.MathUtils.lerp(spinVel, (mx * k) / dt, 0.5);
+  tiltTarget = THREE.MathUtils.clamp(tiltTarget + my * 0.006, -MAX_TILT, MAX_TILT);
+  lastX = e.clientX; lastY = e.clientY; lastT = now;
+});
+const endDrag = () => { dragging = false; };
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+window.addEventListener('mouseup', endDrag);
+stage.addEventListener('lostpointercapture', endDrag);
+
+// ---------- resize ----------
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+// ---------- loop ----------
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (reduce) spinVel = 0;
+let prevSpinVel = spinVel, prevTiltVel = 0, last = performance.now();
+updatePowderMesh();
+let workMs = 0;
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  const t0 = performance.now();
+  update(dt);
+  workMs = workMs * 0.9 + (performance.now() - t0) * 0.1;
+  requestAnimationFrame(frame);
+}
+function update(dt) {
+  // spin inertia
+  if (!dragging) {
+    spin += spinVel * dt;
+    const target = idleSpin && !reduce ? 0.35 : 0;
+    spinVel += (target - spinVel) * (1 - Math.exp(-0.9 * dt));
+  }
+  spinVel = THREE.MathUtils.clamp(spinVel, -14, 14);
+  // tilt spring (returns upright after release)
+  if (!dragging) tiltTarget += (0 - tiltTarget) * (1 - Math.exp(-1.6 * dt));
+  const acc = (tiltTarget - tilt) * 60 - tiltVel * 11;
+  tiltVel += acc * dt; tilt += tiltVel * dt;
+
+  tiltG.rotation.x = tilt;
+  shadow.position.z = -0.15 - Math.sin(tilt) * 0.6; shadow.scale.y = 1 + Math.abs(Math.sin(tilt)) * 0.5;
+  spinG.rotation.y = spin;
+  tiltG.updateMatrixWorld(true);
+
+  // jolts loosen the powder and kick up dust
+  const jolt = Math.abs(spinVel - prevSpinVel) / Math.max(dt, 1e-3) * 0.02 + Math.abs(tiltVel - prevTiltVel) / Math.max(dt, 1e-3) * 0.05;
+  prevSpinVel = spinVel; prevTiltVel = tiltVel;
+  fluid = Math.min(1, fluid * Math.exp(-1.4 * dt) + jolt * dt * 1.5 + Math.abs(tiltVel) * dt * 0.6);
+
+  simulate(dt, spinVel);
+  updatePowderMesh();
+  updateDust(dt, Math.min(1, fluid * 1.2));
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+// test hook (safe to remove): step the simulation with a fixed tilt
+window.__jar = { H, N, inside, state: () => ({ tilt, dragging, spinVel, fluid, workMs }),
+  run: (tiltDeg, spinRad, frames) => { for (let i = 0; i < frames; i++) { dragging = true; tiltTarget = tilt = THREE.MathUtils.degToRad(tiltDeg); tiltVel = 0; spinVel = spinRad; update(1 / 60); } dragging = false; } };
+</script>
+</body>
+</html>
