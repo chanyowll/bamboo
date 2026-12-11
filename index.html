@@ -9,235 +9,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --clay:#C15334;
-    --clay-deep:#A8442A;
-    --bone:#F2E8DC;
-    --bone-2:#E9DCCB;
-    --acid:#B6FF2E;
-    --ink:#1A1A1A;
-    --ink-soft:#4A4440;
-    --leaf:#37793A;
-    --display:'Anton', 'Bebas Neue', Impact, sans-serif;
-    --serif:'DM Serif Display', Georgia, serif;
-    --sans:'Inter', system-ui, -apple-system, Segoe UI, sans-serif;
-    --mono:'JetBrains Mono', ui-monospace, Menlo, monospace;
-    --wrap:1240px;
-    --radius:22px;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{font-family:var(--sans);background:var(--bone);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
-  img,svg{display:block;max-width:100%}
-  a{color:inherit;text-decoration:none}
-  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 28px}
-  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
-  .btn{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:15px;padding:14px 26px;border-radius:999px;border:2px solid transparent;transition:transform .2s ease, background .2s ease, color .2s ease}
-  .btn:hover{transform:translateY(-2px)}
-  .btn-acid{background:var(--acid);color:var(--ink)}
-  .btn-ghost{border-color:var(--bone);color:var(--bone)}
-  .btn-ghost:hover{background:var(--bone);color:var(--clay)}
-  .btn-ink{background:var(--ink);color:var(--bone)}
-  .arrow{transition:transform .2s ease}
-  .btn:hover .arrow{transform:translateX(4px)}
-
-  /* ---------- NAV ---------- */
-  .nav{position:sticky;top:0;z-index:50;background:rgba(242,232,220,.92);backdrop-filter:blur(10px);border-bottom:1px solid rgba(26,26,26,.08)}
-  .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:78px}
-  .nav-logo img{height:64px;width:auto}
-  .nav-links{display:flex;gap:34px;font-size:15px;font-weight:500}
-  .nav-links a{position:relative;padding:4px 0}
-  .nav-links a::after{content:"";position:absolute;left:0;bottom:-2px;height:2px;width:0;background:var(--clay);transition:width .25s ease}
-  .nav-links a:hover::after{width:100%}
-  .nav-cta{padding:11px 22px;font-size:14px}
-  .nav .nav-cta{background:var(--leaf);color:var(--bone)}
-  .nav .nav-cta:hover{background:#2E6631}
-  .menu-btn{display:none;background:none;border:0;cursor:pointer;padding:8px}
-  .menu-btn span{display:block;width:24px;height:2px;background:var(--ink);margin:5px 0;transition:.25s}
-
-  /* ---------- HERO ---------- */
-  .hero{background:var(--clay);color:var(--bone);position:relative;overflow:hidden}
-  .hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:center;padding-top:70px;padding-bottom:40px;min-height:640px}
-  .hero .eyebrow{color:var(--bone);opacity:.85;display:flex;align-items:center;gap:10px;margin-bottom:22px}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--acid);display:inline-block}
-  .hero h1{font-family:var(--display);font-weight:400;text-transform:uppercase;line-height:.86;font-size:clamp(76px,10.5vw,168px);letter-spacing:-.005em}
-  .hero h1 .l2{color:var(--acid);display:block}
-  .hero p.lede{max-width:470px;margin:28px 0 34px;font-size:18px;line-height:1.6;color:var(--bone)}
-  .hero-ctas{display:flex;flex-wrap:wrap;gap:14px}
-  .hero-art{position:relative;justify-self:center;width:100%;max-width:540px}
-  .jar-photo{width:100%;height:auto;
-    -webkit-mask-image:linear-gradient(to right,transparent 0,#000 2%,#000 91%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 7%,#000 90%,transparent 100%);
-    -webkit-mask-composite:source-in;
-    mask-image:linear-gradient(to right,transparent 0,#000 2%,#000 91%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 7%,#000 90%,transparent 100%);
-    mask-composite:intersect}
-  .badge{position:absolute;top:4%;left:-4%;width:138px;height:138px;border-radius:50%;background:var(--acid);color:var(--ink);display:grid;place-items:center;text-align:center;transform:rotate(-12deg);box-shadow:0 14px 30px rgba(0,0,0,.18);z-index:2}
-  .badge b{font-family:var(--display);font-weight:400;font-size:34px;line-height:.9;display:block;text-transform:uppercase}
-  .badge small{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;display:block;margin-top:4px}
-  .hero-strip{border-top:1px solid rgba(242,232,220,.25)}
-  .hero-strip .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-top:18px;padding-bottom:18px;min-height:0}
-  .hero-strip span{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85}
-
-
-  /* ---------- SAND TEXTURE (clay areas only) ---------- */
-  .sand{position:relative;isolation:isolate}
-  .sand::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.16  0 0 0 0 0.08  0 0 0 1.6 -0.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 0.93  0 0 0 0 0.85  0 0 0 2 -1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
-    opacity:.55}
-
-  /* ---------- PROBLEM ---------- */
-  .problem{padding:120px 0 100px}
-  .problem .wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:70px;align-items:start}
-  .problem .eyebrow{color:var(--clay);margin-bottom:18px}
-  .problem h2{font-family:var(--serif);font-weight:400;font-size:clamp(36px,4.2vw,58px);line-height:1.08}
-  .problem h2 em{color:var(--clay)}
-  .problem .copy p{font-size:18px;color:var(--ink-soft);margin-bottom:18px}
-  .split{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:34px}
-  .split div{border-radius:var(--radius);padding:24px}
-  .split .used{background:var(--bone-2)}
-  .split .left{background:var(--ink);color:var(--bone)}
-  .split b{font-family:var(--display);font-weight:400;font-size:30px;text-transform:uppercase;display:block;line-height:1;margin:10px 0 6px}
-  .split .left b{color:var(--acid)}
-  .split span{font-size:14.5px;opacity:.85}
-
-  /* ---------- PRODUCT ---------- */
-  .product{padding:30px 0 120px}
-  .product-card{background:var(--ink);color:var(--bone);border-radius:34px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr}
-  .product-visual{background:radial-gradient(circle at 50% 45%, #2a2a2a 0%, #141414 70%);display:grid;place-items:center;padding:50px;position:relative;min-height:520px}
-  .powder-photo{width:100%;max-width:470px;height:auto}
-  .product-visual .tag{position:absolute;top:28px;left:28px;color:var(--acid)}
-  .product-info{padding:64px 56px}
-  .product-info .eyebrow{color:var(--acid);margin-bottom:16px}
-  .product-info h2{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(56px,6vw,92px);line-height:.9}
-  .product-info p.desc{color:rgba(242,232,220,.82);font-size:17px;margin:22px 0 34px;max-width:470px}
-  .benefits{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:34px}
-  .benefit{border:1px solid rgba(242,232,220,.16);border-radius:18px;padding:18px}
-  .benefit .ic{width:34px;height:34px;border-radius:10px;background:var(--acid);display:grid;place-items:center;margin-bottom:12px}
-  .benefit h4{font-size:15.5px;font-weight:600;margin-bottom:3px}
-  .benefit p{font-size:13.5px;color:rgba(242,232,220,.7);line-height:1.5}
-  .uses{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  .uses .eyebrow{color:rgba(242,232,220,.6);margin:0 6px 0 0;font-size:11px}
-  .chip{font-size:13.5px;padding:7px 15px;border-radius:999px;border:1px solid rgba(242,232,220,.3)}
-
-  /* ---------- PROCESS (high level only) ---------- */
-  .journey{padding:0 0 120px}
-  .section-head{display:flex;justify-content:space-between;align-items:end;gap:30px;margin-bottom:46px;flex-wrap:wrap}
-  .section-head .eyebrow{color:var(--clay);margin-bottom:12px}
-  .section-head h2{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(46px,5.4vw,80px);line-height:.92}
-  .section-head p{max-width:400px;color:var(--ink-soft);font-size:16.5px}
-  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  .step{background:#fff8ef;border:1px solid rgba(26,26,26,.08);border-radius:var(--radius);padding:30px;position:relative;transition:transform .25s ease, box-shadow .25s ease}
-  .step:hover{transform:translateY(-4px);box-shadow:0 18px 40px rgba(193,83,52,.12)}
-  .step .num{font-family:var(--display);font-size:64px;line-height:1;color:var(--clay)}
-  .step h3{font-size:21px;margin:14px 0 8px}
-  .step p{color:var(--ink-soft);font-size:15.5px}
-  .step .mono{position:absolute;top:30px;right:30px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--ink-soft)}
-
-  /* ---------- IMPACT ---------- */
-  .impact{background:var(--leaf);color:var(--bone);padding:110px 0}
-  .impact .wrap{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
-  .impact .eyebrow{color:var(--acid);margin-bottom:16px}
-  .impact h2{font-family:var(--serif);font-weight:400;font-size:clamp(38px,4.4vw,60px);line-height:1.06}
-  .impact h2 em{color:var(--acid);font-style:italic}
-  .impact-list{list-style:none;display:grid;gap:14px}
-  .impact-list li{display:flex;gap:18px;align-items:flex-start;background:rgba(242,232,220,.08);border:1px solid rgba(242,232,220,.18);border-radius:18px;padding:20px 22px}
-  .impact-list .k{font-family:var(--display);font-size:26px;color:var(--acid);min-width:44px;line-height:1.1}
-  .impact-list h4{font-size:17px;margin-bottom:2px}
-  .impact-list p{font-size:14.5px;opacity:.82}
-
-  /* ---------- STORY ---------- */
-  .story{padding:120px 0}
-  .story .wrap{display:grid;grid-template-columns:.8fr 1.2fr;gap:70px;align-items:center}
-  .portrait{aspect-ratio:4/5;border-radius:30px;background:var(--bone-2);display:grid;place-items:center;position:relative;overflow:hidden;border:1px dashed rgba(26,26,26,.25)}
-  .portrait span{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);text-align:center;padding:20px}
-  .story .eyebrow{color:var(--clay);margin-bottom:16px}
-  .story blockquote{font-family:var(--serif);font-size:clamp(28px,3vw,40px);line-height:1.2;margin-bottom:24px}
-  .story p{color:var(--ink-soft);font-size:17px;margin-bottom:28px;max-width:560px}
-  .link{font-weight:600;border-bottom:2px solid var(--clay);padding-bottom:3px;display:inline-flex;gap:8px}
-
-  /* ---------- NEWS ---------- */
-  .news{padding:0 0 120px}
-  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-  .card{background:#fff8ef;border-radius:var(--radius);overflow:hidden;border:1px solid rgba(26,26,26,.08);transition:transform .25s ease}
-  .card:hover{transform:translateY(-4px)}
-  .card .thumb{aspect-ratio:16/10;display:grid;place-items:center}
-  .card .thumb span{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
-  .card:nth-child(1) .thumb{background:var(--clay);color:var(--bone)}
-  .card:nth-child(2) .thumb{background:var(--leaf);color:var(--bone)}
-  .card:nth-child(3) .thumb{background:var(--bone-2);color:var(--ink)}
-  .card .body{padding:22px 24px 26px}
-  .card .meta{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--clay);margin-bottom:8px}
-  .card h3{font-size:19px;line-height:1.35}
-
-  /* ---------- CTA ---------- */
-  .cta{background:var(--acid);padding:96px 0}
-  .cta .wrap{display:flex;justify-content:space-between;align-items:center;gap:40px;flex-wrap:wrap}
-  .cta h2{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:clamp(46px,6vw,92px);line-height:.9;max-width:760px}
-  .cta p{font-size:17px;margin-top:16px;max-width:520px}
-
-  /* ---------- FOOTER ---------- */
-  footer{padding:70px 0 34px}
-  .foot{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:40px;padding-bottom:50px;border-bottom:1px solid rgba(26,26,26,.12)}
-  .foot img{height:86px;width:auto;margin-bottom:16px}
-  .foot p{color:var(--ink-soft);font-size:14.5px;max-width:280px}
-  .foot h5{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--clay);margin-bottom:16px}
-  .foot ul{list-style:none;display:grid;gap:9px;font-size:15px}
-  .foot ul a:hover{color:var(--clay)}
-  .legal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:24px;font-size:13px;color:var(--ink-soft)}
-
-  /* ---------- REVEAL ---------- */
-  .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s ease, transform .7s ease}
-  .reveal.in{opacity:1;transform:none}
-
-  /* ---------- RESPONSIVE ---------- */
-  @media (max-width: 980px){
-    .nav-links,.nav-cta{display:none}
-    .menu-btn{display:block}
-    .nav.open .nav-links{display:flex;flex-direction:column;position:absolute;top:78px;left:0;right:0;background:var(--bone);padding:24px 28px 30px;gap:18px;border-bottom:1px solid rgba(26,26,26,.1)}
-    .hero .wrap,.problem .wrap,.product-card,.impact .wrap,.story .wrap{grid-template-columns:1fr}
-    .hero .wrap{min-height:0;padding-top:50px}
-    .hero-art{max-width:420px}
-    .steps,.cards{grid-template-columns:1fr}
-    .foot{grid-template-columns:1fr 1fr}
-    .product-info{padding:44px 30px}
-    .product-visual{min-height:380px}
-    .portrait{max-width:380px}
-    .hero-strip .sep{display:none}
-    .hero-strip .wrap{flex-direction:column;gap:8px}
-  }
-  @media (max-width: 560px){
-    .benefits,.split{grid-template-columns:1fr}
-    .foot{grid-template-columns:1fr}
-    .badge{width:112px;height:112px;left:0}
-    .badge b{font-size:27px}
-  }
-  @media (prefers-reduced-motion: reduce){
-    *{transition:none!important}
-    .reveal{opacity:1;transform:none}
-  }
-</style>
+<link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
 
-<!-- ================= NAV ================= -->
 <header class="nav" id="nav">
   <div class="wrap">
-    <a href="#top" class="nav-logo" aria-label="Bamboo Impact Lab home"><img src="assets/logo.svg" alt="Bamboo Impact Lab"></a>
-    <nav class="nav-links" aria-label="Main">
-      <a href="#product">Bamboo Silica</a>
-      <a href="#story">Our Story</a>
-      <a href="#impact">Impact</a>
-      <a href="#news">News</a>
-      <a href="#contact">Contact</a>
-    </nav>
-    <a href="#contact" class="btn btn-acid nav-cta">Partner with us <span class="arrow">→</span></a>
+    <a href="index.html" class="nav-logo" aria-label="Bamboo Impact Lab home"><img src="assets/logo.svg" alt="Bamboo Impact Lab"></a>
+    <nav class="nav-links" aria-label="Main"><a href="product.html">Bamboo Silica</a><a href="process.html">Our Process</a><a href="impact.html">Impact</a><a href="about.html">About</a></nav>
     <button class="menu-btn" aria-label="Open menu" onclick="document.getElementById('nav').classList.toggle('open')"><span></span><span></span><span></span></button>
   </div>
 </header>
 
 <main id="top">
 
+<link rel="stylesheet" href="assets/story.css">
+<script>if(!location.hash){document.documentElement.classList.add("st-pre","st-lock");setTimeout(function(){if(!window.__stReady){document.documentElement.classList.remove("st-pre","st-lock")}},4000)}</script>
+<script src="assets/story.js" defer></script>
 <!-- ================= HERO ================= -->
 <section class="hero sand">
   <div class="wrap">
@@ -246,15 +34,17 @@
       <h1>From leaf<span class="l2">to silica</span></h1>
       <p class="lede">We turn discarded Philippine bamboo leaves into natural Bamboo Silica, an ingredient made for skincare and cosmetic brands.</p>
       <div class="hero-ctas">
-        <a href="#product" class="btn btn-acid">Explore Bamboo Silica <span class="arrow">→</span></a>
-        <a href="#contact" class="btn btn-ghost">Partner with us</a>
+        <a href="product.html" class="btn btn-acid">Explore Bamboo Silica <span class="arrow">→</span></a>
+        <a href="partners.html" class="btn btn-ghost">Partner with us</a>
       </div>
     </div>
 
     <div class="hero-art reveal">
       <div class="badge"><div><b>100%<br>Leaf</b><small>Bamboo-based</small></div></div>
       <!-- Product visual (AI-generated mockup until real product photos are approved) -->
-      <img class="jar-photo" src="assets/bamboo-silica-jar.webp" alt="Glass jar of Bamboo Silica powder with fresh bamboo leaves" width="1400" height="1400">
+      <img class="sprig r" src="assets/story/leaf-sprig-r.webp" alt=""><img class="sprig l" src="assets/story/leaf-sprig-l.webp" alt="">
+      <img class="jar-photo jar-cut" id="heroJar" src="assets/story/story-jar.webp" alt="Glass jar of Bamboo Silica powder" width="1184" height="1392">
+      <img class="powder" src="assets/story/powder.webp" alt="" width="1924" height="304">
     </div>
   </div>
   <div class="hero-strip">
@@ -269,7 +59,7 @@
   <div class="wrap">
     <div class="reveal">
       <p class="eyebrow">The overlooked part of bamboo</p>
-      <h2>We use the pole. <em>The leaves get left behind.</em></h2>
+      <h2>Most bamboo is used for its poles. <em>The leaves get left behind.</em></h2>
     </div>
     <div class="copy reveal">
       <p>Bamboo grows across the Philippines, but most local use stops at the pole. The leaves are usually treated as waste and left to rot or burn.</p>
@@ -316,6 +106,7 @@
           <span class="eyebrow">Made for</span>
           <span class="chip">Skincare</span><span class="chip">Cosmetics</span><span class="chip">Clean beauty brands</span>
         </div>
+        <p style="margin-top:30px"><a href="product.html" class="btn btn-acid">See the full ingredient <span class="arrow">→</span></a></p>
       </div>
     </div>
   </div>
@@ -326,7 +117,7 @@
   <div class="wrap">
     <div class="section-head reveal">
       <div><p class="eyebrow">How it comes together</p><h2>Leaf to lab<br>to your formula</h2></div>
-      <p>A simple journey from Philippine bamboo farms to the beauty brands that need a natural silica source.</p>
+      <p>A simple journey from Philippine bamboo farms to the beauty brands that need a natural silica source. <a href="process.html" class="link" style="margin-top:12px">See our process <span class="arrow">→</span></a></p>
     </div>
     <div class="steps">
       <div class="step reveal"><span class="mono">STEP</span><div class="num">01</div><h3>Collect</h3><p>Bamboo leaves are gathered from local sources, the part of the plant usually left behind.</p></div>
@@ -342,6 +133,7 @@
     <div class="reveal">
       <p class="eyebrow">Why it matters</p>
       <h2>Beauty that starts with <em>using the whole plant.</em></h2>
+      <p style="margin-top:26px"><a href="impact.html" class="btn btn-acid">Our impact <span class="arrow">→</span></a></p>
     </div>
     <ul class="impact-list reveal">
       <li><span class="k">01</span><div><h4>Less waste</h4><p>Bamboo leaves become a valuable ingredient instead of farm waste.</p></div></li>
@@ -354,13 +146,13 @@
 <!-- ================= STORY ================= -->
 <section class="story" id="story">
   <div class="wrap">
-    <div class="portrait reveal"><span>Founder photo<br>(awaiting approval)</span></div>
+    <div class="portrait reveal"><img src="assets/founder.webp" alt="Dr. Anneth Singh, founder of Bamboo Impact Lab" width="1000" height="1250" loading="lazy"><b class="cap">Dr. Anneth Singh, founder</b></div>
     <div class="reveal">
       <p class="eyebrow">Our story</p>
       <blockquote>“Beauty Extracted from Nature.”</blockquote>
       <!-- DRAFT: founder name (first name only until confirmed) and Ateneo wording need approval -->
-      <p>Bamboo Impact Lab was founded by Dr. Anet, whose research with the Ateneo de Manila University led to a new way of turning bamboo leaves into silica. Today, the team is working to bring this Filipino innovation to beauty brands around the world.</p>
-      <a href="#story" class="link">Read our story <span class="arrow">→</span></a>
+      <p>Bamboo Impact Lab was founded by Dr. Anneth, whose research with the Ateneo de Manila University led to a new way of turning bamboo leaves into silica. Today, the team is working to bring this Filipino innovation to beauty brands around the world.</p>
+      <a href="about.html" class="link">Read our story <span class="arrow">→</span></a>
     </div>
   </div>
 </section>
@@ -370,31 +162,28 @@
   <div class="wrap">
     <div class="section-head reveal">
       <div><p class="eyebrow">Latest updates</p><h2>News &amp; stories</h2></div>
-      <a href="#news" class="link">See all updates <span class="arrow">→</span></a>
+      <a href="about.html#news" class="link">See all updates <span class="arrow">→</span></a>
     </div>
     <!-- DUMMY CONTENT: will be replaced by articles posted from the admin console -->
     <div class="cards">
-      <a class="card reveal" href="#news"><div class="thumb sand"><span>Article image</span></div><div class="body"><p class="meta">Sample · Dec 2026</p><h3>Sample headline: Bamboo Impact Lab joins a local innovation showcase</h3></div></a>
-      <a class="card reveal" href="#news"><div class="thumb"><span>Article image</span></div><div class="body"><p class="meta">Sample · Nov 2026</p><h3>Sample headline: Why bamboo leaves matter for clean beauty</h3></div></a>
-      <a class="card reveal" href="#news"><div class="thumb"><span>Article image</span></div><div class="body"><p class="meta">Sample · Oct 2026</p><h3>Sample headline: Meet the team behind Bamboo Silica</h3></div></a>
+      <a class="card reveal" href="about.html#news"><div class="thumb sand"><span>Article image</span></div><div class="body"><p class="meta">Sample · Dec 2026</p><h3>Sample headline: Bamboo Impact Lab joins a local innovation showcase</h3></div></a>
+      <a class="card reveal" href="about.html#news"><div class="thumb"><span>Article image</span></div><div class="body"><p class="meta">Sample · Nov 2026</p><h3>Sample headline: Why bamboo leaves matter for clean beauty</h3></div></a>
+      <a class="card reveal" href="about.html#news"><div class="thumb"><span>Article image</span></div><div class="body"><p class="meta">Sample · Oct 2026</p><h3>Sample headline: Meet the team behind Bamboo Silica</h3></div></a>
     </div>
   </div>
 </section>
 
-<!-- ================= CTA ================= -->
-<section class="cta" id="contact">
+<section class="cta">
   <div class="wrap">
     <div class="reveal">
       <h2>Building a natural beauty line?</h2>
       <p>Let’s talk about adding Bamboo Silica to your next formula. We work with brands, researchers and partners.</p>
     </div>
-    <a href="mailto:contact@example.com" class="btn btn-ink">Get in touch <span class="arrow">→</span></a>
+    <a href="about.html#contact" class="btn btn-ink">Get in touch <span class="arrow">→</span></a>
   </div>
 </section>
-
 </main>
 
-<!-- ================= FOOTER ================= -->
 <footer>
   <div class="wrap">
     <div class="foot">
@@ -404,12 +193,12 @@
       </div>
       <div>
         <h5>Explore</h5>
-        <ul><li><a href="#product">Bamboo Silica</a></li><li><a href="#story">Our Story</a></li><li><a href="#impact">Impact</a></li><li><a href="#news">News</a></li></ul>
+        <ul><li><a href="product.html">Bamboo Silica</a></li><li><a href="process.html">Our Process</a></li><li><a href="impact.html">Impact</a></li><li><a href="about.html">About</a></li><li><a href="about.html#news">News</a></li></ul>
       </div>
       <div>
         <!-- DUMMY CONTACT INFO -->
         <h5>Contact</h5>
-        <ul><li><a href="mailto:contact@example.com">contact@example.com</a></li><li>+63 900 000 0000</li><li>Quezon City, Philippines</li></ul>
+        <ul><li><a href="partners.html">For brands</a></li><li><a href="about.html#contact">Contact us</a></li><li><a href="mailto:contact@example.com">contact@example.com</a></li><li>+63 900 000 0000</li><li>Quezon City, Philippines</li></ul>
       </div>
       <div>
         <h5>Follow</h5>
@@ -420,14 +209,6 @@
   </div>
 </footer>
 
-<script>
-  // Fade sections in as they scroll into view
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, { threshold: 0.12 });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-  // Close mobile menu after tapping a link
-  document.querySelectorAll('.nav-links a').forEach(a => a.addEventListener('click', () => document.getElementById('nav').classList.remove('open')));
-</script>
+<script src="assets/site.js"></script>
 </body>
 </html>

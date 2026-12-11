@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root{--clay:#C15334;--bone:#F2E8DC;--acid:#B6FF2E;--ink:#1A1A1A}
+  :root{--clay:#C15334;--bone:#F2E8DC;--acid:#B2EB49;--ink:#1A1A1A}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{background:var(--clay);color:var(--bone);font-family:'Inter',system-ui,sans-serif;overflow:hidden}
@@ -133,7 +133,7 @@ function makeLabelTexture() {
   const W = 1400, H = 560, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   const r = 46;
-  g.fillStyle = '#B6FF2E';
+  g.fillStyle = '#B2EB49';
   g.beginPath(); g.roundRect(0, 0, W, H, r); g.fill();
   // subtle paper grain
   const img = g.getImageData(0, 0, W, H);
