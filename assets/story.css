@@ -58,3 +58,9 @@ html.st-flying .hero-art .jar-cut{visibility:hidden}
 #stPowder{position:fixed;left:0;top:0;z-index:49;max-width:none;height:auto;pointer-events:none;display:none}
 html.st-flying #stPowder{display:block}
 html.st-flying .hero-art .powder{visibility:hidden}
+
+@media (min-width:981px) and (max-width:1287px){
+  .hero-art .badge{width:10.7vw;height:10.7vw;left:calc(7% + .78vw);top:calc(1% - 2.33vw)}
+  .hero-art .badge b{font-size:2.64vw}
+  .hero-art .badge small{font-size:.78vw;margin-top:.3vw}
+}
