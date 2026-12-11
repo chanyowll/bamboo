@@ -476,3 +476,10 @@
   .hero-strip .wrap{padding-top:1.4vw;padding-bottom:1.4vw;min-height:0;display:flex}
   .hero-strip span{font-size:.93vw}
 }
+
+/* ---------- tab hover line ---------- */
+.nav-links a,.nav-links a[aria-current="page"]{border-color:transparent!important;text-decoration:none!important;background:none}
+.nav-links a::after{display:none!important}
+.nav-links a span{position:relative;display:inline-block;padding-bottom:3px}
+.nav-links a span::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:currentColor;transform:scaleX(0);transform-origin:left center;transition:transform .35s cubic-bezier(.3,0,.15,1)}
+.nav-links a:hover span::after,.nav-links a:focus-visible span::after,.nav-links a[aria-current="page"] span::after{transform:scaleX(1)}
